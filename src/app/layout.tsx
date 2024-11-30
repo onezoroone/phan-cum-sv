@@ -15,12 +15,12 @@ const geistMono = localFont({
 const base_url = process.env.BASE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
-  title: "Cụm 2 - 63HTTT2 - ",
-  description: "Đăng nhập vào là mất acc",
+  title: "Cụm 2 - 63HTTT2",
+  description: "Website phân nhóm của cụm 2 lớp 63HTTT2",
   metadataBase: new URL(base_url),
   openGraph:{
-    title: "Cướp tài khoản online",
-    description: "Đăng nhập vào là mất acc",
+    title: "Cụm 2 - 63HTTT2",
+    description: "Website phân nhóm của cụm 2 lớp 63HTTT2",
     type: "website",
     images: [
       {

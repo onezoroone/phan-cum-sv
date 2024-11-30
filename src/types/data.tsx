@@ -14,7 +14,11 @@ export interface person{
     email: string;
     address: string;
     data: itemData[];
-    favorite: string;
+    gender: string;
+    programming: number;
+    presentation: number;
+    reporting: number;
+    research: number;
 }
 
 export interface list{
@@ -27,4 +31,29 @@ export interface Subject{
     charMark: string | null;
     subjectMark: number | null;
     displaySubjectName: string;
+}
+
+export interface Option {
+    value: number;
+    label: string;
+}
+  
+export interface SelectedValues {
+    programming: number | null;
+    presentation: number | null;
+    reporting: number | null;
+    research: number | null;
+}
+
+export interface Member {
+    msv: string;
+    name: string;
+    gender: string;
+}
+  
+export interface Group {
+    id: number;
+    name: string;
+    topic: string;
+    members: Member[];
 }

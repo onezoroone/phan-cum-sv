@@ -26,12 +26,12 @@ export async function POST(request: Request) {
         }
 
         if (existingData[username]) {
-            return NextResponse.json({ message: name + ' ơi đã có dữ liệu rồi spam ít thôi bố ơi 😡😡😡😡!' }, { status: 400 });
+            return NextResponse.json({ message: name + ' đã có dữ liệu rồi 😡😡😡😡!' }, { status: 400 });
         }
         existingData[username] = json;
         fs.writeFileSync(FILE_PATH, JSON.stringify(existingData, null, 2));
 
-        const response = NextResponse.json({ message: 'Bắt được 1 con gà tin người' + name + ' , mất tài khoản cho chừa nhé 🎉🎉🎉🎉.' }, { status: 200 });
+        const response = NextResponse.json({ message: 'Lưu thông tin thành công, vào trang danh sách nhóm để biết mình nhóm nào nhé 🎉🎉🎉🎉.' }, { status: 200 });
         const baseApi = '*';
         response.headers.set('Access-Control-Allow-Origin', baseApi);
 
