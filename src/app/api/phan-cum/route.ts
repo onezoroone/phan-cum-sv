@@ -2,106 +2,28 @@ import { NextResponse } from "next/server";
 import path from 'path';
 import fs from 'fs';
 import { Group, person } from "@/types/data";
+import { calculateSkillScores } from "@/services/function";
 
 
 const FILE_PATH = path.join(process.cwd(), 'data.json');
 const RESULT_PATH = path.join(process.cwd(), 'result.json');
 
-
-function calculateSkillScores(studentData: any) {
-    // Tính điểm lập trình
-    const programmingSubjects = [
-        ...getSubjectsFromCategory(studentData, "Kiến thức cơ sở khối ngành"),
-        ...getSubjectsFromCategory(studentData, "Kiến thức cơ sở ngành"),
-        ...getSubjectsFromCategory(studentData, "Kiến thức ngành"),
-        ...getSubjectsFromCategory(studentData, "Kiến thức tự chọn")
-    ];
-    const programmingScore = calculateAverageScore(programmingSubjects, studentData.programming);
-
-    // Tính điểm thuyết trình
-    const presentationSubjects = [
-        getSubjectByName(studentData, "Kỹ năng mềm và tinh thần khởi nghiệp"),
-        getSubjectByName(studentData, "Phân tích và thiết kế hệ thống thông tin"),
-        getSubjectByName(studentData, "Quản trị hệ thống thông tin"),
-        getSubjectByName(studentData, "Quản lý dự án công nghệ thông tin")
-    ].filter(Boolean);
-    const presentationScore = calculateAverageScore(presentationSubjects, studentData.presentation);
-
-    // Tính điểm làm báo cáo
-    const reportingSubjects = [
-        ...getPoliticalSubjects(studentData),
-        getSubjectByName(studentData, "Quản lý dự án công nghệ thông tin"),
-        getSubjectByName(studentData, "Phân tích và thiết kế hệ thống thông tin")
-    ].filter(Boolean);
-    const reportingScore = calculateAverageScore(reportingSubjects, studentData.reporting);
-
-    // Tính điểm nghiên cứu
-    const researchSubjects = [
-        getSubjectByName(studentData, "Quản trị hệ thống thông tin"),
-        getSubjectByName(studentData, "Mạng máy tính"),
-        getSubjectByName(studentData, "Công nghệ phần mềm"),
-        getSubjectByName(studentData, "Linux và phần mềm mã nguồn mở"),
-        getSubjectByName(studentData, "Nguyên lý hệ điều hành"),
-        getSubjectByName(studentData, "Kiến trúc máy tính")
-    ].filter(Boolean);
-    const researchScore = calculateAverageScore(researchSubjects, studentData.research);
-
-    return {
-        programming: programmingScore,
-        presentation: presentationScore,
-        reporting: reportingScore,
-        research: researchScore
-    };
-}
-
-function getSubjectsFromCategory(data: any, categoryName: string) {
-    const category = data.data
-        .find((item: any) => item.displayName === "Giáo dục chuyên nghiệp")
-        ?.children
-        .find((child: any) => child.displayName === categoryName);
-    
-    return category?.listProgramSubject || [];
-}
-
-function getPoliticalSubjects(data: any) {
-    return data.data
-        .find((item: any) => item.displayName === "Giáo dục đại cương")
-        ?.children
-        .find((child: any) => child.displayName === "Lý luận chính trị")
-        ?.listProgramSubject || [];
-}
-
-function getSubjectByName(data: any, subjectName: string) {
-    for (const category of data.data) {
-        if (category.children) {
-            for (const child of category.children) {
-                const subject = child.listProgramSubject?.find(
-                    (s: any) => s.displaySubjectName === subjectName
-                );
-                if (subject) return subject;
-            }
-        }
-    }
-    return null;
-}
-
-// Tính trung bình cộng điểm của các môn học
-function calculateAverageScore(subjects: any[], selfAssessment: number) {
-    // Nếu đã học môn đấy và có điểm trên hệ thống
-    const validSubjects = subjects.filter(s => s?.subjectMark !== null);
-    if (validSubjects.length === 0) return selfAssessment || 0;
-    
-    const avgSubjectScore = validSubjects.reduce((sum, s) => sum + s.subjectMark, 0) / validSubjects.length;
-    return (avgSubjectScore + (selfAssessment || 0)) / 2;
-}
-
 function assignGroupsBySkills(students: any[], groups: any[], allData: any, minMembersPerGroup: number) {
-    // Sắp xếp sinh viên theo điểm lập trình giảm dần
+    // Sắp xếp sinh viên theo điểm kỹ năng tổng hợp
     const studentScores = students.map(studentId => ({
         id: studentId,
+        fullName: allData[studentId].fullName,
+        gender: allData[studentId].gender,
         scores: calculateSkillScores(allData[studentId])
     }))
-    .sort((a, b) => b.scores.programming - a.scores.programming);
+    .sort((a, b) => {
+        const totalScoreA = Object.values(a.scores).reduce((sum, score) => sum + score, 0);
+        const totalScoreB = Object.values(b.scores).reduce((sum, score) => sum + score, 0);
+        return totalScoreB - totalScoreA;
+    });
+
+    // Reset groups
+    groups.forEach(group => group.members = []);
 
     const totalStudents = studentScores.length;
     const minTotalNeeded = groups.length * minMembersPerGroup;
@@ -111,61 +33,58 @@ function assignGroupsBySkills(students: any[], groups: any[], allData: any, minM
         throw new Error("Không đủ sinh viên để phân bố tối thiểu 4 người/nhóm");
     }
 
-    let currentGroupIndex = 0;
-    for (let i = 0; i < Math.min(studentScores.length, groups.length * 4); i++) {
-        const student = studentScores[i];
-        const scores = student.scores;
-        
-        // Tính matchScore cho nhóm hiện tại
-        const topic = groups[currentGroupIndex].topic.toLowerCase();
-        let matchScore = scores.programming * 0.4;
+    studentScores.forEach((student, index) => {
+        // Tìm nhóm phù hợp nhất
+        const bestGroupMatch = groups.map((group, groupIndex) => {
+            const topic = group.topic.toLowerCase();
+            // Mặc định trọng số điểm lập trình cho mọi nhóm là 40%
+            let matchScore = student.scores.programming * 0.4;
 
-        if (topic.includes('kinh doanh')) {
-            matchScore += scores.presentation * 0.3 + scores.research * 0.2 + scores.reporting * 0.1;
-        } else if (topic.includes('tìm kiếm')) {
-            matchScore += scores.research * 0.3 + scores.presentation * 0.2 + scores.reporting * 0.1;
-        } else {
-            matchScore += scores.presentation * 0.3 + scores.research * 0.2 + scores.reporting * 0.1;
-        }
-
-        groups[currentGroupIndex].members.push({
-            msv: student.id,
-            name: allData[student.id].fullName,
-            gender: allData[student.id].gender,
-            score: matchScore
-        });
-
-        // Chuyển sang nhóm tiếp theo sau khi thêm sinh viên
-        if ((i + 1) % 4 === 0) {
-            currentGroupIndex = (currentGroupIndex + 1) % groups.length;
-        }
-    }
-
-    // Phân bố sinh viên còn dư vào nhóm ít người nhất
-    if (studentScores.length > groups.length * 4) {
-        for (let i = groups.length * 4; i < studentScores.length; i++) {
-            const student = studentScores[i];
-            
-            // Tìm nhóm có ít thành viên nhất
-            const targetGroup = groups
-                .filter(g => g.members.length < 5)
-                .sort((a, b) => a.members.length - b.members.length)[0];
-
-            if (targetGroup) {
-                const scores = student.scores;
-                const topic = targetGroup.topic.toLowerCase();
-                let matchScore = scores.programming * 0.4;
-                // Tính toán matchScore tương tự như trên...
-
-                targetGroup.members.push({
-                    msv: student.id,
-                    name: allData[student.id].fullName,
-                    gender: allData[student.id].gender,
-                    score: matchScore
-                });
+            if (topic.includes('kinh doanh')) {
+                matchScore += student.scores.presentation * 0.3 + 
+                              student.scores.research * 0.2 + 
+                              student.scores.reporting * 0.1;
+            } else if (topic.includes('tìm kiếm')) {
+                matchScore += student.scores.research * 0.3 + 
+                              student.scores.presentation * 0.2 + 
+                              student.scores.reporting * 0.1;
+            } else {
+                matchScore += student.scores.presentation * 0.3 + 
+                              student.scores.research * 0.2 + 
+                              student.scores.reporting * 0.1;
             }
-        }
-    }
+
+            return {
+                groupIndex,
+                matchScore,
+                currentMembers: group.members.length,
+                genderBalance: group.members.filter((m: any) => m.gender === student.gender).length
+            };
+        })
+        .sort((a, b) => 
+            b.matchScore - a.matchScore || 
+            a.currentMembers - b.currentMembers ||
+            a.genderBalance - b.genderBalance
+        )[0];
+        // Nhóm có điểm phù hợp cao hơn được ưu tiên trước rồi đến nhóm ít thành viên nhất và giới tính cân đối
+
+        // Thêm sinh viên vào nhóm
+        groups[bestGroupMatch.groupIndex].members.push({
+            msv: student.id,
+            name: student.fullName,
+            gender: student.gender,
+            score: Object.values(student.scores).reduce((sum, score) => sum + score, 0),
+            programming: student.scores.programming,
+            presentation: student.scores.presentation,
+            reporting: student.scores.reporting,
+            research: student.scores.research
+        });
+    });
+
+    // Kiểm tra và điều chỉnh số lượng thành viên
+    groups.forEach(group => {
+        group.averageScore = group.members.reduce((sum: number, member: any) => sum + member.score, 0) / group.members.length;
+    });
 
     return groups;
 }
@@ -206,7 +125,6 @@ export async function POST(request: Request) {
         }));
 
         const sortedGroups = assignGroupsBySkills(studentKeys, groups, allData, numberMember);
-        console.log(sortedGroups);
 
         const result = JSON.stringify(sortedGroups, null, 2);
         fs.writeFileSync(RESULT_PATH, result, 'utf-8');

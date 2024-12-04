@@ -60,8 +60,8 @@ function TableDrag({groups, setGroups, admin}: {groups: Group[], setGroups: (gro
         <tr>
             <th className="border px-4 py-2 text-left font-medium">Nhóm</th>
             <th className="border px-4 py-2 text-left font-medium" style={{ width: '600px', maxWidth: '600px' }}>
-  <div className="overflow-hidden text-ellipsis whitespace-nowrap">Đề tài</div>
-</th>
+                <div className="overflow-hidden text-ellipsis whitespace-nowrap">Đề tài</div>
+            </th>
             <th className="border px-4 py-2 text-left font-medium">MSV</th>
             <th className="border px-4 py-2 text-left font-medium">Thành viên</th>
             <th className="border px-4 py-2 text-left font-medium">Giới tính</th>
@@ -84,7 +84,7 @@ function TableDrag({groups, setGroups, admin}: {groups: Group[], setGroups: (gro
                     {index === 0 && (
                     <>
                         <td className="border px-4 py-2 text-center" rowSpan={group.members.length}>
-                            <span className="text-blue-600">{group.name}</span>
+                            <span className="text-blue-600">{group.name} - ĐTB: {group.averageScore?.toFixed(2)}</span>
                         </td>
                         <td className="border px-4 py-2" rowSpan={group.members.length}>
                             {group.topic}
@@ -92,7 +92,7 @@ function TableDrag({groups, setGroups, admin}: {groups: Group[], setGroups: (gro
                     </>
                     )}
                     <td className="border px-4 py-2">{member.msv}</td>
-                    <td className="border px-4 py-2">{member.name}</td>
+                    <td className="border px-4 py-2">{member.name} - {member.score?.toFixed(2)}</td>
                     <td className="border px-4 py-2">
                     <span className={member.gender === "Nam" ? "text-blue-600" : "text-pink-600"}>
                         {member.gender}

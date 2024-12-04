@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import path from 'path';
 import fs from 'fs';
+import { calculateSkillScores } from "@/services/function";
 
 
 const FILE_PATH = path.join(process.cwd(), 'data.json');
@@ -18,20 +19,21 @@ export async function POST(request: Request) {
         }
 
         let existingData: Record<string, object> = {};
-        const json = JSON.parse(data);
-        const name = json.fullName;
+        let json = JSON.parse(data);
+
         if (fs.existsSync(FILE_PATH)) {
             const fileContent = fs.readFileSync(FILE_PATH, 'utf-8');
             existingData = JSON.parse(fileContent);
         }
 
         if (existingData[username]) {
-            return NextResponse.json({ message: name + ' đã có dữ liệu rồi 😡😡😡😡!' }, { status: 400 });
+            delete existingData[username];
         }
+        json = { ...json, scores: calculateSkillScores(json) };
         existingData[username] = json;
         fs.writeFileSync(FILE_PATH, JSON.stringify(existingData, null, 2));
 
-        const response = NextResponse.json({ message: 'Lưu thông tin thành công, vào trang danh sách nhóm để biết mình nhóm nào nhé 🎉🎉🎉🎉.' }, { status: 200 });
+        const response = NextResponse.json({ message: 'Lưu thông tin thành công, vào trang danh sách nhóm để biết mình nhóm nào nhé 🎉🎉🎉🎉.', data: json }, { status: 200 });
         const baseApi = '*';
         response.headers.set('Access-Control-Allow-Origin', baseApi);
 

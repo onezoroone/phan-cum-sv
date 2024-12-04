@@ -13,8 +13,16 @@ export interface person{
     fullName: string;
     email: string;
     address: string;
-    data: itemData[];
+    data: list[];
     gender: string;
+    programming: number;
+    presentation: number;
+    reporting: number;
+    research: number;
+    scores?: avgScore;
+}
+
+interface avgScore{
     programming: number;
     presentation: number;
     reporting: number;
@@ -49,6 +57,11 @@ export interface Member {
     msv: string;
     name: string;
     gender: string;
+    programming: number;
+    presentation: number;
+    reporting: number;
+    research: number;
+    score?: number;
 }
   
 export interface Group {
@@ -56,4 +69,5 @@ export interface Group {
     name: string;
     topic: string;
     members: Member[];
+    averageScore?: number;
 }

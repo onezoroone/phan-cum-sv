@@ -11,6 +11,7 @@ function Page() {
     const router = useRouter();
     const [admin, ] = useSessionStorage('admin', null);
     const [loading, setLoading] = useState(true);
+    const [reload, setReload] = useState(false);
     useEffect(() => {
         if(!admin){
             router.push('/');
@@ -24,10 +25,17 @@ function Page() {
             });
         }
         getData();
-    }, [router]);
+    }, [router, reload]);
 
     if(loading){
         return <Loading />
+    }
+
+    const handleDelete = async (id: string) => {
+        await axios.post('/api/delete-student', { username: id })
+        .then(() => {
+            setReload(!reload);
+        });
     }
 
     return (  
@@ -42,6 +50,7 @@ function Page() {
                                     <th className="h-12 px-4 max-md:hidden text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0">Email</th>
                                     <th className="h-12 px-4 max-md:hidden text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0">Mã sinh viên</th>
                                     <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0">Giới tính</th>
+                                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground [&amp;:has([role=checkbox])]:pr-0">Hành động</th>
                                 </tr>
                             </thead>
                             <tbody className="[&_tr:last-child]:border-0">
@@ -60,6 +69,9 @@ function Page() {
                                             </td>
                                             <td className="p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 font-medium">
                                                 {personValue.gender}
+                                            </td>
+                                            <td className="p-4 align-middle [&amp;:has([role=checkbox])]:pr-0 font-medium">
+                                                <button className="text-red-600 hover:text-red-800" onClick={() => handleDelete(key)}>Xóa</button>
                                             </td>
                                         </tr>
                                     );
